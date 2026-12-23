@@ -83,3 +83,10 @@ tr.best td{color:var(--green);font-weight:700;background:rgba(30,215,96,.09)}
 .scroll{overflow-x:auto}
 ::selection{background:var(--pink);color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Tombol tambah dan hapus kos */
+button.sekunder{background:transparent;color:var(--ink);border:1px solid var(--line);padding:9px 18px;font-size:13px}
+button.sekunder:hover{border-color:var(--amber);box-shadow:none}
+#tambahKos{display:block;margin-bottom:16px}
+.kos .hapus{justify-self:start;align-self:end}
+.kos .hapus[hidden]{display:none}

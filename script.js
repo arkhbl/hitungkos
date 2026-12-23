@@ -45,6 +45,7 @@ const CONTOH = [
 const PERAWATAN_PER_KM = 300;   // oli, ban, servis (Rp per km)
 const MINGGU_PER_BULAN = 4;
 const HARI_PER_BULAN = 30;
+const MIN_KOS = 2;               // jumlah kos paling sedikit yang dibandingkan
 const BATAS_SELISIH = 100000;   // jika hemat kurang dari ini, kos dekat lebih masuk akal
 const BATAS_DOMINAN = 45;       // persen dari total untuk peringatan
 const BATAS_JALAN_KAKI = 2;     // km, jarak maksimal yang masih wajar ditempuh jalan kaki
@@ -71,33 +72,48 @@ function perbaruiTampilanMotor() {
 }
 
 
+// [ARRAY] Nama kolom tiap kos, dipakai untuk membuat id dan membaca isian
+let nomorKos = 0; // penghitung agar id tiap blok kos selalu unik
+
+// [FUNGSI MODULAR] Menambah satu blok kos. Isian kos lain tidak ikut terhapus.
+function tambahKos(c = {}) {
+  const i = nomorKos++;
+  const isi = v => v === undefined ? "" : v;
+  $("kosList").insertAdjacentHTML("beforeend", `<div class="kos" data-i="${i}">
+      <label>Nama kos <input id="nama${i}" type="text" maxlength="30" value="${isi(c.nama)}"></label>
+      <label>Sewa per bulan (Rp) <input id="sewa${i}" type="number" inputmode="numeric" value="${isi(c.sewa)}"></label>
+      <label>Jarak ke kampus (km) <input id="jarak${i}" type="number" step="0.1" inputmode="decimal" value="${isi(c.jarak)}"></label>
+      <label>Tarif ojol sekali jalan (Rp) <input id="ojol${i}" type="number" inputmode="numeric" value="${isi(c.ojol)}"></label>
+      <label>Tarif angkot sekali jalan (Rp, kosong/0 = tidak ada) <input id="angkot${i}" type="number" inputmode="numeric" value="${isi(c.angkot)}"></label>
+      <label>Listrik, air, wifi per bulan (Rp, kosong/0 = termasuk sewa) <input id="util${i}" type="number" inputmode="numeric" value="${isi(c.utilitas)}"></label>
+      <button type="button" class="sekunder hapus">Hapus kos ini</button>
+    </div>`);
+  perbaruiTombolHapus();
+}
+
+// [PERULANGAN] Tombol hapus hanya muncul jika kos lebih dari batas minimal
+function perbaruiTombolHapus() {
+  const tombol = document.querySelectorAll(".hapus");
+  for (const t of tombol) t.hidden = tombol.length <= MIN_KOS;
+}
+
 function buatFormKos() {
-  let html = "";
-  for (let i = 0; i < CONTOH.length; i++) {
-    const c = CONTOH[i];
-    html += `<div class="kos">
-      <label>Nama kos <input id="nama${i}" type="text" maxlength="30" value="${c.nama}"></label>
-      <label>Sewa per bulan (Rp) <input id="sewa${i}" type="number" inputmode="numeric" value="${c.sewa}"></label>
-      <label>Jarak ke kampus (km) <input id="jarak${i}" type="number" step="0.1" inputmode="decimal" value="${c.jarak}"></label>
-      <label>Tarif ojol sekali jalan (Rp) <input id="ojol${i}" type="number" inputmode="numeric" value="${c.ojol}"></label>
-      <label>Tarif angkot sekali jalan (Rp, 0 = tidak ada) <input id="angkot${i}" type="number" inputmode="numeric" value="${c.angkot}"></label>
-      <label>Listrik, air, wifi per bulan (Rp, isi 0 jika sudah termasuk sewa) <input id="util${i}" type="number" inputmode="numeric" value="${c.utilitas}"></label>
-    </div>`;
-  }
-  $("kosList").innerHTML = html;
+  for (let i = 0; i < MIN_KOS; i++) tambahKos(CONTOH[i]);
 }
 
 /* ---------- [INPUT & VALIDASI] ---------- */
 function ambilInput() {
   const kos = [];
-  for (let i = 0; i < CONTOH.length; i++) {
+  // [PERULANGAN] baca semua blok kos yang ada di halaman, berapa pun jumlahnya
+  for (const blok of document.querySelectorAll(".kos")) {
+    const i = blok.dataset.i;
     kos.push({
       nama: $("nama" + i).value.trim(),
       sewa: parseInt($("sewa" + i).value, 10),
       jarak: parseFloat($("jarak" + i).value),
       ojol: parseInt($("ojol" + i).value, 10),
-      angkot: parseInt($("angkot" + i).value, 10),
-      utilitas: parseInt($("util" + i).value, 10)
+      angkot: parseInt($("angkot" + i).value || "0", 10),   // kosong dianggap 0
+      utilitas: parseInt($("util" + i).value || "0", 10)    // kosong dianggap 0
     });
   }
   const lain = [];
@@ -376,6 +392,19 @@ $("form").addEventListener("submit", e => {
 });
 
 $("punyaMotor").addEventListener("change", perbaruiTampilanMotor);
+
+// Tambah kos kosong; hasil lama dihapus karena daftar kos sudah berubah
+$("tambahKos").addEventListener("click", () => {
+  tambahKos();
+  $("hasil").innerHTML = "";
+});
+
+$("kosList").addEventListener("click", e => {
+  if (!e.target.classList.contains("hapus")) return;
+  e.target.closest(".kos").remove();
+  perbaruiTombolHapus();
+  $("hasil").innerHTML = "";
+});
 
 buatFormLain();
 buatFormKos();
